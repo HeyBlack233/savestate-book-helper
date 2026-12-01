@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+out/
+bin/
+
+# Stonecutter / Loom per-version outputs
+versions/*/build/
+versions/*/.gradle/
+versions/*/run/
+run/
+
+# IDE
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store

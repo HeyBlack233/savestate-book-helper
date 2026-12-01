@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "savestate-book-helper",
+  "version": "${version}",
+  "name": "Savestate Book Helper",
+  "description": "Client-side deterministic book writer and signer for chunk savestating.",
+  "authors": [
+    "HeyBlack"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "heyblack.savestatebookhelper.SavestateBookHelperClient"
+    ],
+    "modmenu": [
+      "heyblack.savestatebookhelper.config.ModMenuIntegration"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "${minecraft_dep}",
+    "${fabric_api_dep_id}": "*",
+    "${cloth_config_dep_id}": "*",
+    "java": ">=${java_target}"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
