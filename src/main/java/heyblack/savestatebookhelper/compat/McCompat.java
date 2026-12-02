@@ -1,10 +1,14 @@
 package heyblack.savestatebookhelper.compat;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.BookUpdateC2SPacket;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 
 import java.util.List;
@@ -25,6 +29,10 @@ import java.util.ArrayList;
 import java.util.Optional;*/
 //?}
 
+//? if >1.16.5 {
+/*import net.minecraft.inventory.Inventory;*/
+//?}
+
 //? if =1.18.2 {
 /*import java.util.Optional;*/
 //?}
@@ -33,6 +41,11 @@ import java.util.Optional;*/
  * Version-specific Minecraft API adapter managed via Stonecutter comments.
  */
 public final class McCompat {
+    private static final int HOTBAR_SIZE = 9;
+    private static final int OFFHAND_INVENTORY_SLOT = 40;
+    private static final int PLAYER_HANDLER_HOTBAR_START = 36;
+    private static final int PLAYER_HANDLER_OFFHAND_SLOT = 45;
+
     private McCompat() {
     }
 
@@ -142,6 +155,74 @@ public final class McCompat {
                 new BookUpdateC2SPacket(slot, pages, sign ? Optional.of(title) : Optional.empty())
         );*/
         //?}
+    }
+
+    /**
+     * Drops the item in the given player inventory slot ({@code 0..8} hotbar or {@code 40} offhand)
+     * via a vanilla {@code THROW} container slot click.
+     */
+    public static void dropBookFromSlot(MinecraftClient client, int inventorySlot) {
+        if (client == null || client.player == null || client.interactionManager == null) {
+            return;
+        }
+        ScreenHandler activeHandler = client.player.currentScreenHandler;
+        // CreativeScreenHandler is client-only; server actions target playerScreenHandler (syncId 0).
+        if (activeHandler == null || activeHandler instanceof CreativeInventoryScreen.CreativeScreenHandler) {
+            activeHandler = client.player.playerScreenHandler;
+        }
+        if (activeHandler == null || !isCursorStackEmpty(client.player, activeHandler)) {
+            return;
+        }
+        int handlerSlotId = resolveHandlerSlotId(client.player, activeHandler, inventorySlot);
+        if (handlerSlotId < 0) {
+            return;
+        }
+        client.interactionManager.clickSlot(
+                activeHandler.syncId,
+                handlerSlotId,
+                1,
+                SlotActionType.THROW,
+                client.player
+        );
+    }
+
+    private static boolean isCursorStackEmpty(PlayerEntity player, ScreenHandler handler) {
+        //? if =1.16.5 {
+        return player.inventory.getCursorStack().isEmpty();
+        //?} else {
+        /*return handler.getCursorStack().isEmpty();*/
+        //?}
+    }
+
+    private static int resolveHandlerSlotId(PlayerEntity player, ScreenHandler handler, int inventorySlot) {
+        if (handler == player.playerScreenHandler) {
+            if (inventorySlot >= 0 && inventorySlot < HOTBAR_SIZE) {
+                return PLAYER_HANDLER_HOTBAR_START + inventorySlot;
+            }
+            if (inventorySlot == OFFHAND_INVENTORY_SLOT) {
+                return PLAYER_HANDLER_OFFHAND_SLOT;
+            }
+            return -1;
+        }
+        //? if =1.16.5 {
+        ItemStack targetStack = player.inventory.getStack(inventorySlot);
+        if (targetStack.isEmpty()) {
+            return -1;
+        }
+        for (Slot slot : handler.slots) {
+            if (slot.inventory == player.inventory && slot.getStack() == targetStack) {
+                return slot.id;
+            }
+        }
+        //?} else {
+        /*Inventory playerInventory = player.getInventory();
+        for (Slot slot : handler.slots) {
+            if (slot.inventory == playerInventory && slot.getIndex() == inventorySlot) {
+                return slot.id;
+            }
+        }*/
+        //?}
+        return -1;
     }
 
     public static void sendChatMessage(MinecraftClient client, Text message) {

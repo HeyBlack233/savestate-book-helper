@@ -45,6 +45,7 @@ class BookTaskManagerTest {
         config.charsPerPage = 10;
         config.pollIntervalTicks = 2;
         config.autoSign = true;
+        config.dropAfterWrite = false;
         config.pauseWhenScreenOpen = true;
         return config;
     }
@@ -156,5 +157,52 @@ class BookTaskManagerTest {
         manager.onDisconnect();
         assertFalse(manager.hasActiveTask());
         assertEquals(countBeforeDisconnect, feedback.keys.size());
+    }
+
+    @Test
+    void dropsWrittenBookImmediatelyOnlyWhenDropAfterWriteEnabled() {
+        ModConfig config = testConfig();
+        RecordingFeedback feedback = new RecordingFeedback();
+        AtomicInteger slot = new AtomicInteger(3);
+        List<String> events = new ArrayList<String>();
+
+        BookTaskManager manager = new BookTaskManager(
+                () -> config,
+                () -> feedback,
+                slot::get,
+                (s, pages, sign, title) -> events.add("write:" + s),
+                s -> events.add("drop:" + s)
+        );
+
+        // Disabled by default: single and batch writes must not drop.
+        assertFalse(config.dropAfterWrite);
+        manager.runSingle("seed-no-drop");
+        assertEquals(1, events.size());
+        assertEquals("write:3", events.get(0));
+
+        // Enabled: single run drops immediately after writing.
+        config.dropAfterWrite = true;
+        slot.set(BookSlotFinder.OFFHAND_SLOT);
+        manager.runSingle("seed-drop");
+        assertEquals(3, events.size());
+        assertEquals("write:40", events.get(1));
+        assertEquals("drop:40", events.get(2));
+
+        // Enabled: batch mode drops each book immediately after writing.
+        events.clear();
+        slot.set(5);
+        manager.startBatch("batch-drop", 2);
+        manager.onClientTick(true, false);
+        assertEquals(2, events.size());
+        assertEquals("write:5", events.get(0));
+        assertEquals("drop:5", events.get(1));
+
+        slot.set(0);
+        manager.onClientTick(true, false);
+        manager.onClientTick(true, false);
+        assertEquals(4, events.size());
+        assertEquals("write:0", events.get(2));
+        assertEquals("drop:0", events.get(3));
+        assertFalse(manager.hasActiveTask());
     }
 }

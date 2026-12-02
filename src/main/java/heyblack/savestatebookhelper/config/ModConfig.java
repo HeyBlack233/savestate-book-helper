@@ -13,6 +13,7 @@ public final class ModConfig {
     public int charsPerPage = 1024;
     public int pollIntervalTicks = 20;
     public boolean autoSign = true;
+    public boolean dropAfterWrite = false;
     public boolean pauseWhenScreenOpen = true;
 
     public ModConfig() {
@@ -25,6 +26,7 @@ public final class ModConfig {
         this.charsPerPage = other.charsPerPage;
         this.pollIntervalTicks = other.pollIntervalTicks;
         this.autoSign = other.autoSign;
+        this.dropAfterWrite = other.dropAfterWrite;
         this.pauseWhenScreenOpen = other.pauseWhenScreenOpen;
     }
 

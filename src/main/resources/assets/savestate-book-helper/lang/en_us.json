@@ -16,6 +16,8 @@
   "config.savestate-book-helper.tooltip.poll_interval_ticks": "Client ticks between batch polling attempts (20 ticks = ~1 second).",
   "config.savestate-book-helper.option.auto_sign": "Auto-Sign Books",
   "config.savestate-book-helper.tooltip.auto_sign": "Sign written books immediately using the seed as the book title.",
+  "config.savestate-book-helper.option.drop_after_write": "Drop Book After Writing",
+  "config.savestate-book-helper.tooltip.drop_after_write": "Immediately drop the written book from its slot after writing (and signing if enabled).",
   "config.savestate-book-helper.option.pause_when_screen_open": "Pause Polling When Screen Open",
   "config.savestate-book-helper.tooltip.pause_when_screen_open": "Skip batch polling while any GUI screen (chest, inventory, pause menu, etc.) is open.",
 

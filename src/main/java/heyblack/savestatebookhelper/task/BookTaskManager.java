@@ -12,6 +12,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -29,13 +30,15 @@ public final class BookTaskManager {
                     ItemStack stack = McCompat.getInventoryStack(client.player, slot);
                     McCompat.sendBookUpdate(client, slot, stack, pages, sign, title);
                 }
-            }
+            },
+            slot -> McCompat.dropBookFromSlot(MinecraftClient.getInstance(), slot)
     );
 
     private final Supplier<ModConfig> configSupplier;
     private final Supplier<ChatFeedback.Sink> feedbackSupplier;
     private final IntSupplier slotFinder;
     private final BookWriter bookWriter;
+    private final IntConsumer bookDropper;
 
     private BatchBookTask activeTask;
 
@@ -45,10 +48,21 @@ public final class BookTaskManager {
             IntSupplier slotFinder,
             BookWriter bookWriter
     ) {
+        this(configSupplier, feedbackSupplier, slotFinder, bookWriter, slot -> { });
+    }
+
+    public BookTaskManager(
+            Supplier<ModConfig> configSupplier,
+            Supplier<ChatFeedback.Sink> feedbackSupplier,
+            IntSupplier slotFinder,
+            BookWriter bookWriter,
+            IntConsumer bookDropper
+    ) {
         this.configSupplier = configSupplier;
         this.feedbackSupplier = feedbackSupplier;
         this.slotFinder = slotFinder;
         this.bookWriter = bookWriter;
+        this.bookDropper = bookDropper;
     }
 
     public static BookTaskManager getInstance() {
@@ -82,7 +96,7 @@ public final class BookTaskManager {
             return;
         }
 
-        this.bookWriter.writeBook(slot, pages, config.autoSign, seed);
+        writeAndMaybeDrop(slot, pages, config.autoSign, seed, config.dropAfterWrite);
         String successKey = config.autoSign
                 ? "message.savestate-book-helper.single_success_signed"
                 : "message.savestate-book-helper.single_success_unsigned";
@@ -171,7 +185,13 @@ public final class BookTaskManager {
             return;
         }
 
-        this.bookWriter.writeBook(slot, this.activeTask.getPages(), this.activeTask.isAutoSign(), this.activeTask.getSeed());
+        writeAndMaybeDrop(
+                slot,
+                this.activeTask.getPages(),
+                this.activeTask.isAutoSign(),
+                this.activeTask.getSeed(),
+                config.dropAfterWrite
+        );
         this.activeTask.incrementCompleted();
 
         ChatFeedback.Sink feedback = this.feedbackSupplier.get();
@@ -192,6 +212,13 @@ public final class BookTaskManager {
 
     public void onDisconnect() {
         this.activeTask = null;
+    }
+
+    private void writeAndMaybeDrop(int slot, List<String> pages, boolean sign, String title, boolean dropAfterWrite) {
+        this.bookWriter.writeBook(slot, pages, sign, title);
+        if (dropAfterWrite) {
+            this.bookDropper.accept(slot);
+        }
     }
 
     private List<String> validateAndGenerate(String seed, ModConfig config, ChatFeedback.Sink feedback) {

@@ -16,6 +16,8 @@
   "config.savestate-book-helper.tooltip.poll_interval_ticks": "批量模式下两次检测并写入之间的等待间隔（20 tick ≈ 1 秒）。",
   "config.savestate-book-helper.option.auto_sign": "自动签名成书",
   "config.savestate-book-helper.tooltip.auto_sign": "开启时写完立即签名，标题与 seed 一致；关闭时仅写入内容。",
+  "config.savestate-book-helper.option.drop_after_write": "写完后立即丢出",
+  "config.savestate-book-helper.tooltip.drop_after_write": "开启时在写入（及自动签名）完成后立即将该书从对应槽位丢出。",
   "config.savestate-book-helper.option.pause_when_screen_open": "打开界面时暂停轮询",
   "config.savestate-book-helper.tooltip.pause_when_screen_open": "开启时打开箱子、背包、菜单等界面期间跳过轮询，关闭界面后恢复。",
 

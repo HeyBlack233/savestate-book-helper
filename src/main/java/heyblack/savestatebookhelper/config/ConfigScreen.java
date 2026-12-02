@@ -97,6 +97,15 @@ public final class ConfigScreen {
                 .build());
 
         polling.addEntry(entryBuilder.startBooleanToggle(
+                        McCompat.translatable("config.savestate-book-helper.option.drop_after_write"),
+                        config.dropAfterWrite
+                )
+                .setDefaultValue(defaults.dropAfterWrite)
+                .setTooltip(McCompat.translatable("config.savestate-book-helper.tooltip.drop_after_write"))
+                .setSaveConsumer(value -> config.dropAfterWrite = value)
+                .build());
+
+        polling.addEntry(entryBuilder.startBooleanToggle(
                         McCompat.translatable("config.savestate-book-helper.option.pause_when_screen_open"),
                         config.pauseWhenScreenOpen
                 )
