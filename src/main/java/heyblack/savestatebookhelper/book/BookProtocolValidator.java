@@ -3,6 +3,7 @@ package heyblack.savestatebookhelper.book;
 import heyblack.savestatebookhelper.config.ModConfig;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Validates seeds, generation settings, and generated book payloads against
@@ -17,6 +18,11 @@ public final class BookProtocolValidator {
     public static final int SIGNED_PAGE_JSON_OVERHEAD_BYTES = 11; // {"text":""}
     public static final int MAX_PACKET_WIRE_BYTES = 2_000_000;
     public static final long MAX_NBT_TRACKER_BYTES = 2_097_152L;
+
+    // Approximate fixed NBT overhead for an ItemStack (Slot, id, Count, tag, pages list header, TAG_End).
+    private static final long UNSIGNED_BOOK_NBT_OVERHEAD_BYTES = 68L;
+    // Signed books also include title, author, and resolved tags in addition to the base item NBT.
+    private static final long SIGNED_BOOK_NBT_OVERHEAD_BYTES = 109L;
 
     private BookProtocolValidator() {
     }
@@ -60,6 +66,40 @@ public final class BookProtocolValidator {
             }
         }
         return len;
+    }
+
+    /**
+     * Estimates the uncompressed serialized NBT size (in bytes) of a generated book
+     * under Minecraft 1.16.5 NBT encoding.
+     */
+    public static long estimateBookSizeBytes(String seed, List<String> pages, boolean autoSign) {
+        long estimatedBytes = autoSign
+                ? SIGNED_BOOK_NBT_OVERHEAD_BYTES + (seed != null ? modifiedUtf8Length(seed) : 0L)
+                : UNSIGNED_BOOK_NBT_OVERHEAD_BYTES;
+        if (pages != null) {
+            for (int i = 0; i < pages.size(); i++) {
+                String page = pages.get(i);
+                int pageUtfBytes = autoSign
+                        ? signedJsonModifiedUtf8Length(page)
+                        : modifiedUtf8Length(page);
+                estimatedBytes += 2L + pageUtfBytes;
+            }
+        }
+        return estimatedBytes;
+    }
+
+    /**
+     * Formats a byte count into a human-readable B / KB / MB string.
+     */
+    public static String formatSize(long bytes) {
+        long safeBytes = Math.max(0L, bytes);
+        if (safeBytes < 1024L) {
+            return safeBytes + " B";
+        }
+        if (safeBytes < 1024L * 1024L) {
+            return String.format(Locale.ROOT, "%.2f KB", safeBytes / 1024.0);
+        }
+        return String.format(Locale.ROOT, "%.2f MB", safeBytes / (1024.0 * 1024.0));
     }
 
     /**

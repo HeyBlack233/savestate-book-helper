@@ -97,10 +97,12 @@ public final class BookTaskManager {
         }
 
         writeAndMaybeDrop(slot, pages, config.autoSign, seed, config.dropAfterWrite);
+        long estimatedSizeBytes = BookProtocolValidator.estimateBookSizeBytes(seed, pages, config.autoSign);
+        String formattedSize = BookProtocolValidator.formatSize(estimatedSizeBytes);
         String successKey = config.autoSign
                 ? "message.savestate-book-helper.single_success_signed"
                 : "message.savestate-book-helper.single_success_unsigned";
-        feedback.sendSuccess(successKey, seed);
+        feedback.sendSuccess(successKey, seed, formattedSize);
     }
 
     public void startBatch(String seed, int count) {
@@ -120,8 +122,9 @@ public final class BookTaskManager {
             return;
         }
 
+        long estimatedSizeBytes = BookProtocolValidator.estimateBookSizeBytes(seed, pages, config.autoSign);
         int interval = Math.max(1, config.pollIntervalTicks);
-        this.activeTask = new BatchBookTask(seed, pages, config.autoSign, count, 1);
+        this.activeTask = new BatchBookTask(seed, pages, config.autoSign, count, 1, estimatedSizeBytes);
         feedback.sendInfo("message.savestate-book-helper.batch_started", seed, count, interval);
     }
 
@@ -195,12 +198,22 @@ public final class BookTaskManager {
         this.activeTask.incrementCompleted();
 
         ChatFeedback.Sink feedback = this.feedbackSupplier.get();
-        feedback.sendInfo(
-                "message.savestate-book-helper.batch_progress",
-                this.activeTask.getCompletedCount(),
-                this.activeTask.getTargetCount(),
-                this.activeTask.getSeed()
-        );
+        if (this.activeTask.getCompletedCount() == 1) {
+            feedback.sendInfo(
+                    "message.savestate-book-helper.batch_progress_first",
+                    this.activeTask.getCompletedCount(),
+                    this.activeTask.getTargetCount(),
+                    this.activeTask.getSeed(),
+                    BookProtocolValidator.formatSize(this.activeTask.getEstimatedSizeBytes())
+            );
+        } else {
+            feedback.sendInfo(
+                    "message.savestate-book-helper.batch_progress",
+                    this.activeTask.getCompletedCount(),
+                    this.activeTask.getTargetCount(),
+                    this.activeTask.getSeed()
+            );
+        }
 
         if (this.activeTask.isComplete()) {
             int total = this.activeTask.getTargetCount();

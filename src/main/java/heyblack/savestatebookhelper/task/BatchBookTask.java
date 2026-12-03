@@ -1,5 +1,7 @@
 package heyblack.savestatebookhelper.task;
 
+import heyblack.savestatebookhelper.book.BookProtocolValidator;
+
 import java.util.List;
 
 /**
@@ -10,14 +12,34 @@ public final class BatchBookTask {
     private final List<String> pages;
     private final boolean autoSign;
     private final int targetCount;
+    private final long estimatedSizeBytes;
     private int completedCount;
     private int ticksUntilNextPoll;
 
     public BatchBookTask(String seed, List<String> pages, boolean autoSign, int targetCount, int initialDelayTicks) {
+        this(
+                seed,
+                pages,
+                autoSign,
+                targetCount,
+                initialDelayTicks,
+                BookProtocolValidator.estimateBookSizeBytes(seed, pages, autoSign)
+        );
+    }
+
+    public BatchBookTask(
+            String seed,
+            List<String> pages,
+            boolean autoSign,
+            int targetCount,
+            int initialDelayTicks,
+            long estimatedSizeBytes
+    ) {
         this.seed = seed;
         this.pages = pages;
         this.autoSign = autoSign;
         this.targetCount = targetCount;
+        this.estimatedSizeBytes = estimatedSizeBytes;
         this.completedCount = 0;
         this.ticksUntilNextPoll = Math.max(1, initialDelayTicks);
     }
@@ -36,6 +58,10 @@ public final class BatchBookTask {
 
     public int getTargetCount() {
         return this.targetCount;
+    }
+
+    public long getEstimatedSizeBytes() {
+        return this.estimatedSizeBytes;
     }
 
     public int getCompletedCount() {

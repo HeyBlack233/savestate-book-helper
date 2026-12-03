@@ -27,9 +27,10 @@
   "option.savestate-book-helper.charset_preset.ascii": "ASCII Only",
   "option.savestate-book-helper.charset_preset.custom": "Custom",
 
-  "message.savestate-book-helper.single_success_signed": "Wrote and signed 1 book (seed: %s).",
-  "message.savestate-book-helper.single_success_unsigned": "Wrote 1 unsigned book (seed: %s).",
+  "message.savestate-book-helper.single_success_signed": "Wrote and signed 1 book (seed: %s, est. size: %s).",
+  "message.savestate-book-helper.single_success_unsigned": "Wrote 1 unsigned book (seed: %s, est. size: %s).",
   "message.savestate-book-helper.batch_started": "Started batch task (seed: %s, target: %s, interval: %s ticks).",
+  "message.savestate-book-helper.batch_progress_first": "Progress: %s / %s (seed: %s, est. size: %s).",
   "message.savestate-book-helper.batch_progress": "Progress: %s / %s (seed: %s).",
   "message.savestate-book-helper.batch_completed": "Batch task completed: wrote %s book(s) (seed: %s).",
   "message.savestate-book-helper.batch_cancelled": "Batch task cancelled at %s / %s (seed: %s).",
