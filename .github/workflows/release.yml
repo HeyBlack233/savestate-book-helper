@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read release metadata
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          props = {}
+          with open("gradle.properties", "r", encoding="utf-8") as f:
+              for raw in f:
+                  line = raw.strip()
+                  if not line or line.startswith("#") or "=" not in line:
+                      continue
+                  key, val = line.split("=", 1)
+                  props[key.strip()] = val.strip()
+
+          version = props.get("mod_version", "")
+          project = props.get("archives_base_name", "savestate-book-helper")
+
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version) or version == "0.0.0":
+              sys.exit(f"Invalid release mod_version in gradle.properties: {version!r}")
+
+          tag = f"v{version}"
+          title = f"{project} {tag}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={version}\n")
+              out.write(f"tag={tag}\n")
+              out.write(f"title={title}\n")
+          PY
+
+      - name: Check existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            echo "exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+        id: check
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.check.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          version = os.environ["VERSION"]
+          with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+              content = f.read()
+
+          header_re = re.compile(rf"^## \[{re.escape(version)}\][ \t]*$", re.MULTILINE)
+          match = header_re.search(content)
+          if not match:
+              sys.exit(f"Could not find section '## [{version}]' in CHANGELOG.md")
+
+          start = match.end()
+          next_header = re.search(r"^## \[", content[start:], re.MULTILINE)
+          body = content[start:start + next_header.start()] if next_header else content[start:]
+          body = body.strip()
+
+          if not body:
+              sys.exit(f"Section '## [{version}]' in CHANGELOG.md is empty")
+
+          with open("release-notes.md", "w", encoding="utf-8") as out:
+              out.write(body + "\n")
+          PY
+
+      - name: Set up JDK 25
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        if: steps.check.outputs.exists == 'false'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run tests and build artifacts
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          chmod +x gradlew
+          ./gradlew chiseledTest chiseledBuild
+          ls -la build/libs/*.jar
+
+      - name: Create GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+        run: |
+          gh release create "${TAG}" build/libs/*.jar \
+            --target "${GITHUB_SHA}" \
+            --title "${TITLE}" \
+            --notes-file release-notes.md
