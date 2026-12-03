@@ -5,15 +5,15 @@ All notable user-visible changes to this project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.0.0]
+## [0.1.0]
 
 ### Release Date
 
-Unreleased
+2026-12-03
 
 ### Highlights
 
-- TBD
+- Initial release
 
 ### Details
 
@@ -22,7 +22,3 @@ Unreleased
 - Added cross-version deterministic content generation across Minecraft `1.16.5`, `1.18.2`, and `1.21.4` with `1.16.5` vanilla protocol safety validation (`writeUTF`, title length, and packet size bounds).
 - Added Cloth Config settings screen and Mod Menu integration with `en_us` and `zh_cn` translations.
 - Added the `Drop Book After Writing` (`dropAfterWrite`) configuration option to immediately drop written books from their slot after writing.
-
-### Contributors
-
-- TBD
