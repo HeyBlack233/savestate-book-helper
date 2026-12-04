@@ -80,4 +80,26 @@ class BookProtocolValidatorTest {
         }
         assertFalse(BookProtocolValidator.validateGeneratedBook("seed", pages, true).isValid());
     }
+
+    @Test
+    void estimatesAndFormatsBookSize() {
+        List<String> pages = new ArrayList<String>();
+        pages.add("0123456789");
+        pages.add("abcdefghij");
+
+        // Unsigned: 68 + 2 * (2 + 10) = 92 B
+        long unsignedBytes = BookProtocolValidator.estimateBookSizeBytes("seed-1", pages, false);
+        assertEquals(92L, unsignedBytes);
+
+        // Signed: 109 + 6 ("seed-1") + 2 * (2 + 11 + 10) = 161 B
+        long signedBytes = BookProtocolValidator.estimateBookSizeBytes("seed-1", pages, true);
+        assertEquals(161L, signedBytes);
+        assertTrue(signedBytes > unsignedBytes);
+
+        assertEquals("0 B", BookProtocolValidator.formatSize(-5L));
+        assertEquals("161 B", BookProtocolValidator.formatSize(161L));
+        assertEquals("1.00 KB", BookProtocolValidator.formatSize(1024L));
+        assertEquals("1.50 KB", BookProtocolValidator.formatSize(1536L));
+        assertEquals("1.00 MB", BookProtocolValidator.formatSize(1024L * 1024L));
+    }
 }

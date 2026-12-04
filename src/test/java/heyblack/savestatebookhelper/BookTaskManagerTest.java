@@ -1,5 +1,6 @@
 package heyblack.savestatebookhelper;
 
+import heyblack.savestatebookhelper.book.BookProtocolValidator;
 import heyblack.savestatebookhelper.book.CharsetPreset;
 import heyblack.savestatebookhelper.config.ModConfig;
 import heyblack.savestatebookhelper.task.BookSlotFinder;
@@ -17,24 +18,38 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookTaskManagerTest {
+    private static final class RecordedMessage {
+        final String key;
+        final Object[] args;
+
+        RecordedMessage(String key, Object[] args) {
+            this.key = key;
+            this.args = args;
+        }
+    }
+
     private static final class RecordingFeedback implements ChatFeedback.Sink {
         final List<String> keys = new ArrayList<String>();
         final List<String> errors = new ArrayList<String>();
+        final List<RecordedMessage> messages = new ArrayList<RecordedMessage>();
 
         @Override
         public void sendInfo(String translationKey, Object... args) {
             this.keys.add(translationKey);
+            this.messages.add(new RecordedMessage(translationKey, args));
         }
 
         @Override
         public void sendSuccess(String translationKey, Object... args) {
             this.keys.add(translationKey);
+            this.messages.add(new RecordedMessage(translationKey, args));
         }
 
         @Override
         public void sendError(String translationKey, Object... args) {
             this.keys.add(translationKey);
             this.errors.add(translationKey);
+            this.messages.add(new RecordedMessage(translationKey, args));
         }
     }
 
@@ -204,5 +219,71 @@ class BookTaskManagerTest {
         assertEquals("write:0", events.get(2));
         assertEquals("drop:0", events.get(3));
         assertFalse(manager.hasActiveTask());
+    }
+
+    @Test
+    void includesEstimatedSizeOnSingleWriteAndFirstBatchWriteOnly() {
+        ModConfig config = testConfig();
+        RecordingFeedback feedback = new RecordingFeedback();
+        List<List<String>> writtenPages = new ArrayList<List<String>>();
+
+        BookTaskManager manager = new BookTaskManager(
+                () -> config,
+                () -> feedback,
+                () -> 0,
+                (s, pages, sign, title) -> writtenPages.add(pages)
+        );
+
+        // Single signed write includes estimated size
+        manager.runSingle("seed-signed");
+        String expectedSignedSize = BookProtocolValidator.formatSize(
+                BookProtocolValidator.estimateBookSizeBytes("seed-signed", writtenPages.get(0), true)
+        );
+        RecordedMessage singleSignedMsg = feedback.messages.get(feedback.messages.size() - 1);
+        assertEquals("message.savestate-book-helper.single_success_signed", singleSignedMsg.key);
+        assertEquals(2, singleSignedMsg.args.length);
+        assertEquals("seed-signed", singleSignedMsg.args[0]);
+        assertEquals(expectedSignedSize, singleSignedMsg.args[1]);
+
+        // Single unsigned write includes estimated size
+        config.autoSign = false;
+        manager.runSingle("seed-unsigned");
+        String expectedUnsignedSize = BookProtocolValidator.formatSize(
+                BookProtocolValidator.estimateBookSizeBytes("seed-unsigned", writtenPages.get(1), false)
+        );
+        RecordedMessage singleUnsignedMsg = feedback.messages.get(feedback.messages.size() - 1);
+        assertEquals("message.savestate-book-helper.single_success_unsigned", singleUnsignedMsg.key);
+        assertEquals(2, singleUnsignedMsg.args.length);
+        assertEquals("seed-unsigned", singleUnsignedMsg.args[0]);
+        assertEquals(expectedUnsignedSize, singleUnsignedMsg.args[1]);
+
+        // Batch task: 1st write uses batch_progress_first with estimated size, 2nd uses batch_progress without size
+        feedback.messages.clear();
+        writtenPages.clear();
+        config.autoSign = true;
+        manager.startBatch("batch-size", 2);
+
+        // 1st book written on initial poll tick
+        manager.onClientTick(true, false);
+        String expectedBatchSize = BookProtocolValidator.formatSize(
+                BookProtocolValidator.estimateBookSizeBytes("batch-size", writtenPages.get(0), true)
+        );
+        RecordedMessage firstProgressMsg = feedback.messages.get(feedback.messages.size() - 1);
+        assertEquals("message.savestate-book-helper.batch_progress_first", firstProgressMsg.key);
+        assertEquals(4, firstProgressMsg.args.length);
+        assertEquals(1, firstProgressMsg.args[0]);
+        assertEquals(2, firstProgressMsg.args[1]);
+        assertEquals("batch-size", firstProgressMsg.args[2]);
+        assertEquals(expectedBatchSize, firstProgressMsg.args[3]);
+
+        // 2nd book written after poll interval
+        manager.onClientTick(true, false);
+        manager.onClientTick(true, false);
+        RecordedMessage secondProgressMsg = feedback.messages.get(feedback.messages.size() - 2);
+        assertEquals("message.savestate-book-helper.batch_progress", secondProgressMsg.key);
+        assertEquals(3, secondProgressMsg.args.length);
+        assertEquals(2, secondProgressMsg.args[0]);
+        assertEquals(2, secondProgressMsg.args[1]);
+        assertEquals("batch-size", secondProgressMsg.args[2]);
     }
 }

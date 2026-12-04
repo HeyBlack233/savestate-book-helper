@@ -27,9 +27,10 @@
   "option.savestate-book-helper.charset_preset.ascii": "纯 ASCII",
   "option.savestate-book-helper.charset_preset.custom": "自定义",
 
-  "message.savestate-book-helper.single_success_signed": "已写入并签名 1 本书（种子: %s）。",
-  "message.savestate-book-helper.single_success_unsigned": "已写入 1 本未签名书（种子: %s）。",
+  "message.savestate-book-helper.single_success_signed": "已写入并签名 1 本书（种子: %s，预估大小: %s）。",
+  "message.savestate-book-helper.single_success_unsigned": "已写入 1 本未签名书（种子: %s，预估大小: %s）。",
   "message.savestate-book-helper.batch_started": "已启动批量任务（种子: %s，目标: %s 本，间隔: %s tick）。",
+  "message.savestate-book-helper.batch_progress_first": "已完成 %s / %s（种子: %s，预估大小: %s）。",
   "message.savestate-book-helper.batch_progress": "已完成 %s / %s（种子: %s）。",
   "message.savestate-book-helper.batch_completed": "批量任务已完成：共写入 %s 本（种子: %s）。",
   "message.savestate-book-helper.batch_cancelled": "批量任务已取消，已完成 %s / %s（种子: %s）。",

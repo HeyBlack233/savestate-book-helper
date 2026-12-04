@@ -17,6 +17,8 @@ Unreleased
 
 ### Details
 
+- Added estimated uncompressed 1.16.5 NBT book size reporting (`B` / `KB` / `MB`) to chat feedback for single-book writes and the first completed write of batch tasks.
+
 ### Contributors
 
 - TBD
